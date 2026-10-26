@@ -1308,3 +1308,267 @@ body.inStory{overflow:hidden}
 .chip{display:inline-block;font-size:13px;line-height:1.3;padding:0 7px;border:2px solid var(--marker);border-radius:10px;background:#fff6b8;color:var(--pen)}
 .chip.locked{background:var(--paper-3);color:#7a6c4e;border-color:#a69a78}
 .msCards{align-items:center}
+
+/* =====================================================================
+   PHONE: the game is played on its side, like Balatro's own mobile version.
+   Short landscape screens (320 to 520px tall) get one layout with no scrolling anywhere: a slim status column on the
+   left, Tricks across the top, the board with the hand beside it, and every other screen laid out in one row.
+   Upright phones get a "turn your phone" card instead (see #rotate in index.html).
+   This block comes last on purpose: it overrides the desktop theme above.
+   ===================================================================== */
+#rotate{display:none}
+@media (orientation:portrait) and (max-width:640px) and ((pointer:coarse) or (hover:none)){
+  #rotate{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;
+    background:radial-gradient(ellipse at 50% 40%,#2a2f36,#14161a);color:#f2efe2}
+  #rotate .rotPhone{width:84px;height:132px;border:6px solid #f2efe2;border-radius:16px;position:relative;filter:drop-shadow(4px 6px 0 rgba(0,0,0,.5));animation:rotTurn 2.6s ease-in-out infinite}
+  #rotate .rotPhone::after{content:'';position:absolute;left:50%;top:8px;width:26px;height:5px;margin-left:-13px;border-radius:3px;background:#f2efe2;opacity:.7}
+  #rotate h2{margin:0;font-family:var(--f-num);font-weight:400;font-size:30px;line-height:1.1;color:#ffd84a;text-wrap:balance}
+  #rotate p{margin:0;max-width:26ch;font-size:19px;line-height:1.35;color:#d6d9cb}
+  @keyframes rotTurn{0%,22%{rotate:0deg}58%,100%{rotate:-90deg}}
+  @media (prefers-reduced-motion:reduce){ #rotate .rotPhone{animation:none;rotate:-90deg} }
+  body > #app,body > .bar,#overlay,#coach,#story,#toast{visibility:hidden}
+}
+
+@media (orientation:landscape) and (max-height:520px){
+  :root{--gap:6px;--jw:42px;--pw:46px}
+  html,body{height:100%;overflow:hidden}
+  .bar,#chalkLines{display:none}
+  body{padding:0}
+  #app{position:fixed;inset:0;padding:max(5px,env(safe-area-inset-top,0px)) max(6px,env(safe-area-inset-right,0px)) max(5px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
+    grid-template-columns:clamp(128px,18vw,168px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:7px;row-gap:5px;margin:0;max-width:none;overflow:hidden}
+
+  /* ---- the status column ---- */
+  #side{grid-row:1 / 3;grid-column:1;align-self:stretch;overflow:hidden;rotate:0deg;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;align-content:space-between;gap:4px;padding:6px 6px 6px 14px;
+    border-radius:3px 3px 8px 8px;box-shadow:2px 3px 0 rgba(0,0,0,.3);background:
+      linear-gradient(90deg,transparent 9px,rgba(205,70,70,.5) 9px 10.5px,transparent 10.5px),var(--paper)}
+  #side::before{display:none}
+  #side > *{grid-column:1 / -1;margin:0}
+  .blindTag{display:grid;grid-template-columns:34px minmax(0,1fr);gap:1px 6px;padding:4px 6px;rotate:0deg;border-width:2px;box-shadow:2px 2px 0 var(--marker);align-items:center}
+  .blindTag .bface{display:block;grid-row:1 / 3}
+  .blindTag .bface .face{width:34px;height:34px}
+  .blindTag .btxt{min-width:0}
+  .blindTag .btag,.blindTag .bdesc,.btarget > span:first-child,.btarget .rew{display:none}
+  .blindTag .bname{font-size:11.5px;line-height:1.05;text-shadow:1px 1px 0 rgba(0,0,0,.35);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .blindTag .btarget{grid-column:1 / -1;margin:2px 0 0;padding:1px 6px;display:flex;justify-content:center}
+  .blindTag .btarget b{font-size:16px}
+  .blindTag.shopTag .btarget b.plain{font-size:12px}
+  .roundScore{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px;border-bottom-width:1px}
+  .roundScore span{font-size:11px}.roundScore b{font-size:18px}
+  .calc{display:block;padding:0}
+  .hname{display:none}
+  .cm{display:flex;align-items:center;justify-content:center;gap:3px;margin:0}
+  .chipsBox,.multBox{font-size:17px;padding:1px 5px;border-width:2px;box-shadow:1px 2px 0 var(--marker);min-width:0;flex:1}
+  #side .stat,#side .stat.ante,#side .stat.rnd{display:flex;flex-direction:column;align-items:center;grid-column:auto;padding:0;border-bottom:0;line-height:1.05}
+  #side .stat span{font-size:9.5px}#side .stat b{font-size:15px}
+  #side .stat small{font-size:9px}
+  .moneyBox{font-size:20px;padding:0;text-align:center}
+  .moneyBox::before{width:.5em;height:.5em}
+  .sideBtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .sideBtns .opt{display:none}
+  .sideBtns .btn{font-size:11px;padding:2px 4px;min-height:24px;border-width:2px;box-shadow:1px 2px 0 var(--marker)}
+
+  /* ---- Tricks and backpack across the top ---- */
+  #rack{grid-column:2;grid-row:1;gap:6px}
+  .tray{padding:3px 5px;border-width:2px;border-radius:8px;min-height:0}
+  .tray .lbl{display:none}
+  .tray.items{min-width:calc(var(--jw) * 2 + 18px)}
+  .tray .empty{font-size:11px;padding:0;-webkit-line-clamp:1}
+  .slots{gap:5px;padding:2px 2px 3px;margin:0;min-height:calc(var(--jw) * 1.28 + 4px)}
+  .joker,.cons{border-width:3px;border-radius:5px;padding:2px 2px 0}
+  .joker .gl,.cons .gl{font-size:calc(var(--jw) * .46)}
+  .joker .nm,.cons .nm,.joker .val{display:none}
+
+  /* ---- the board and the hand ---- */
+  #stage{grid-column:2;grid-row:2;min-height:0}
+  .playArea{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);gap:8px;align-items:stretch}
+  .boardArea{grid-row:1;height:100%;min-height:0}
+  .handMeta,.hint,.modeBar{display:none}
+  .handRow{grid-column:2;grid-row:1;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:auto;flex-wrap:nowrap}
+  #hand{flex-direction:column;gap:4px;padding:0}
+  .hp{rotate:0deg !important;translate:0 0 !important}
+  .hp.sel{translate:-6px 0 !important}
+  .hp .piece .pl{font-size:calc(var(--pw) * .13)}
+  .handRow .btn{font-size:12px;padding:3px 8px;min-height:28px;white-space:nowrap}
+  .cell.danger .slot::before,.cell.chance .slot::before,.cell.double .slot::before,.cell.counter .slot::before{border-width:3px}
+  .cbadge{font-size:11px;right:1px;top:1px;padding:0 3px;border-width:1.5px}
+  .banner{font-size:22px;padding:2px 12px;border-width:2px;box-shadow:2px 3px 0 var(--marker)}
+
+  /* ---- panels that hold cards: blinds, shop, packs ---- */
+  .scrollPane{overflow:hidden;align-items:stretch;padding:0}
+  .panelBox{padding:6px 8px;border-width:2px;max-width:none;height:100%;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+  .panelBox > h2{display:none}
+  .btn.big{font-size:15px;padding:4px 12px;min-height:32px}
+  /* blinds: three tickets in a row */
+  .turfBanner{margin:0;padding:0 0 1px;border-bottom-width:2px;gap:0 10px}
+  .turfBanner h2{display:block !important;font-size:19px}
+  .tbN{font-size:11px;letter-spacing:.12em}
+  .blinds{gap:8px;flex:1;min-height:0}
+  .bcard{padding:8px 6px 6px;gap:1px;min-width:0;rotate:0deg;display:flex;flex-direction:column;justify-content:space-between}
+  .bcard .tape{display:none}
+  .bcard .bchip .face{width:46px;height:46px}
+  .bcard .btag{font-size:10px}
+  .bcard h3{font-size:14px}
+  .bcard .eff{font-size:11.5px;min-height:0;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .bcard .t{font-size:11.5px}.bcard .t b{font-size:19px}
+  .bcard .btn{font-size:12px;padding:2px 6px;min-height:26px}
+  .stamp{font-size:13px;top:4px;right:2px;border-width:2px}
+  /* shop: wares, hall pass and goody bags side by side, everything in one row */
+  .shopCats{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,2fr);gap:6px;flex:1;min-height:0;align-items:stretch}
+  .shopCat{padding:3px 5px 5px;border-width:2px;border-radius:8px;display:flex;flex-direction:column;min-height:0}
+  .shopCat h3{font-size:14px;line-height:1.1}
+  .shopCat .catHint{display:none}
+  .shopCat .shopGrid{display:flex;gap:5px;flex:1;min-height:0;grid-template-columns:none}
+  .sitem{padding:6px 3px 4px;gap:2px;min-width:0;flex:1 1 0;border-radius:3px;justify-content:space-between}
+  .sitem::before{display:none}
+  .sitem .kind,.sitem .ds,.sitem .edline{display:none}
+  .sitem .nm2{font-size:11.5px;line-height:1.05;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .sitem .price{font-size:14px}
+  .sitem .joker,.sitem .cons,.sitem .hpv{--jw:44px;width:44px}
+  .sitem .hpv{height:44px;--psz:44px}
+  .sitem .packArt{--jw:44px;width:44px;height:52px;border-radius:5px}
+  .sitem .packArt .pkName{display:none}
+  .sitem .packArt .gl{font-size:20px}
+  .shopBar{margin:0;gap:6px;flex-wrap:nowrap}
+  .shopBar .row{flex-wrap:nowrap;gap:6px}
+  .shopBar .btn{font-size:13px;padding:3px 8px;min-height:30px}
+  .tilePick{margin:0;padding:6px;gap:4px;flex-direction:row;flex-wrap:wrap;justify-content:center}
+  .tilePick .hint{display:block;font-size:12px}
+  .boardWrap.small{width:min(34vh,150px)}
+  /* an opened pack */
+  .packScene{--jw:46px}
+  .packSub{display:none}
+  .packScene .shopGrid{display:flex;gap:6px;flex:1;min-height:0;padding:0;justify-content:center}
+  .packScene .sitem{padding:8px 4px 4px;max-width:25%}
+  .packScene .sitem .joker,.packScene .sitem .cons,.packScene .sitem .hpv{--jw:50px;width:50px}
+  .packScene .sitem .hpv{height:50px;--psz:50px}
+  .packScene .sitem .nm2{font-size:12px}
+  .packHint{margin:0;padding:2px 6px;font-size:12px}
+  .packTargets{padding:3px 5px}.packTargets h3{font-size:13px}.packTargets .catHint{display:none}
+  .tgtRow{gap:4px}.tgt{padding:3px}.tgt .tn{display:none}
+  .packBar{padding:0;position:static;background:none}
+
+  /* ---- dialogs ---- */
+  #overlay{padding:max(6px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+  .modal{padding:10px 14px 10px 24px;max-width:min(560px,calc(100vw - 24px));max-height:calc(100% - 4px);overflow:auto;rotate:0deg}
+  .modal.wide{max-width:min(720px,calc(100vw - 24px))}
+  .modal h2{font-size:21px;margin:0 0 3px}
+  .modal p{margin:2px 0;line-height:1.25;font-size:14px}
+  .modal::before{display:none}
+  .rowsList{margin:5px 0;gap:3px}
+  .rr{padding:3px 8px;font-size:14px}
+  .btnRow{margin-top:6px;gap:6px}
+  .modal .btn{font-size:13px;padding:3px 10px;min-height:28px}
+  .modal .btn.big{font-size:15px;min-height:32px}
+  table.lv{font-size:12px}table.lv td,table.lv th{padding:2px 5px}
+  .miniJokers{margin:4px 0 0;gap:4px}.joker.mini{--jw:30px;width:30px}.joker.mini .gl{font-size:14px}
+  .newBest{margin:0 0 2px;font-size:12px}
+  .newUnlock{font-size:13px;padding:2px 8px;margin:3px 0 0}
+  .deckGrid{grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;margin:6px 0 0}
+  .deckCard{padding:6px 4px;gap:2px}.dGl{width:30px;height:30px;font-size:17px}.dNm{font-size:14px}.dDs{font-size:11px;line-height:1.15}
+  .bagGrid{gap:4px}.bagGrid .hpv{width:34px;height:34px;--psz:34px}
+  /* Notes: two columns */
+  .modal.info{max-width:min(720px,calc(100vw - 24px));display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-content:start}
+  .modal.info > h2,.modal.info > .btnRow:last-child{grid-column:1 / -1}
+  /* Achievements: three columns, text only */
+  .modal.book{max-width:min(780px,calc(100vw - 24px))}
+  .msList{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:4px 0}
+  .msRow{grid-template-columns:1fr;padding:3px 6px;gap:0}
+  .msRow.start{margin-bottom:2px}
+  .msTxt b{font-size:13px}.msTxt span{font-size:11px;line-height:1.1}
+  .msCards{display:none}
+  .msRow.done{background:rgba(47,138,90,.18)}
+  /* the title */
+  #overlay:has(.splash){align-items:center}
+  .modal.splash{padding:0;max-width:560px}
+  .splash .title{font-size:clamp(40px,22vh,84px);margin:0 0 2px;rotate:-2deg}
+  .splash .subtitle{font-size:15px;margin:0 0 4px}
+  .splash .howto,.splash .titleOllie{display:none}
+  .splash .btnRow{margin-top:6px}
+  .splash .btn.big{font-size:19px;padding:6px 18px;min-height:40px}
+  .splash .btn.small{font-size:12px;min-height:24px}
+  .titleCast{height:150px}.tcBoss .face{width:104px;height:104px}.tcKids .face{width:54px;height:54px}
+  .floaters .flo{opacity:.25}
+
+  /* ---- helpers and the story ---- */
+  #coach .cBubble{width:min(300px,52vw);padding:5px 9px 3px}
+  #coach.tut .cBubble{width:min(330px,56vw)}
+  #coach .cText,#coach.tut .cText{font-size:13px;line-height:1.25}
+  #coach .cWho{font-size:12px}#coach .cAvatar{width:36px;height:36px}
+  #coach .cNext{font-size:13px;padding:1px 10px}#coach .cSkip{font-size:11px}
+  #pipPoint,#pipPoint .ppPip{width:44px;height:44px}
+  #toast{bottom:calc(6px + env(safe-area-inset-bottom,0px));font-size:13px;padding:3px 10px}
+  .crowd{display:none}
+  #story .stFig{--fs:clamp(120px,40vh,200px);bottom:max(25vh,88px)}
+  #story .stM{display:none}
+  #story .stBox{min-height:0;padding:10px 16px 14px;bottom:6px;width:min(720px,94vw)}
+  #story .stText{font-size:clamp(15px,4.6vh,22px);min-height:2.4em}
+  #story .stWho{top:-14px;font-size:13px}
+  #story .stCrowd{height:20vh;bottom:max(24vh,84px)}
+  #story .stCard{font-size:clamp(30px,12vh,64px)}
+  #story .stSkip{padding:3px 10px;font-size:12px}
+  .anteBanner .aNum{font-size:clamp(34px,18vh,76px)}
+}
+/* very short phones (iPhone SE and small Androids on their side) */
+@media (orientation:landscape) and (max-height:380px){
+  :root{--jw:38px;--pw:42px}
+  #app{grid-template-columns:clamp(120px,17vw,150px) minmax(0,1fr)}
+  .blindTag .bface .face{width:28px;height:28px}.blindTag{grid-template-columns:28px minmax(0,1fr)}
+  .roundScore b{font-size:16px}.chipsBox,.multBox{font-size:15px}.moneyBox{font-size:17px}
+  #side .stat b{font-size:13px}
+  .bcard .bchip .face{width:38px;height:38px}
+  .sitem .joker,.sitem .cons,.sitem .hpv{--jw:38px;width:38px}.sitem .hpv{height:38px;--psz:38px}
+}
+
+/* ---- phone, second pass ---- */
+@media (orientation:landscape) and (max-height:520px){
+  #toast{bottom:auto;top:calc(6px + env(safe-area-inset-top,0px));z-index:70}
+  .blindTag:not(:has(.bface)){grid-template-columns:minmax(0,1fr)}
+  .blindTag:not(:has(.bface)) .bname{-webkit-line-clamp:2}
+  .sitem{justify-content:flex-start;padding:7px 3px 3px;gap:3px}
+  .sitem .ds{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:10.5px;line-height:1.15;text-align:center;flex:0 1 auto;padding:0 2px}
+  .sitem .price{margin-top:auto}
+  .sitem .joker,.sitem .cons,.sitem .hpv{--jw:52px;width:52px}
+  .sitem .hpv{height:52px;--psz:52px}
+  .sitem .packArt{--jw:52px;width:52px;height:60px}
+  .packScene .sitem .ds{-webkit-line-clamp:5;font-size:11px}
+  .packScene .sitem .joker,.packScene .sitem .cons,.packScene .sitem .hpv{--jw:56px;width:56px}
+  .packScene .sitem .hpv{height:56px;--psz:56px}
+  .packScene .sitem{padding:9px 5px 4px;max-width:24%}
+  .shopCat .shopGrid{align-items:stretch}
+}
+@media (orientation:landscape) and (max-height:380px){
+  .sitem .joker,.sitem .cons,.sitem .hpv{--jw:44px;width:44px}.sitem .hpv{height:44px;--psz:44px}
+  .sitem .packArt{--jw:44px;width:44px;height:52px}
+  .sitem .ds{-webkit-line-clamp:2}
+  .packScene .sitem .joker,.packScene .sitem .cons,.packScene .sitem .hpv{--jw:48px;width:48px}.packScene .sitem .hpv{height:48px;--psz:48px}
+}
+
+/* ---- phone, third pass ---- */
+@media (orientation:landscape) and (max-height:520px){
+  .packScene .shopGrid{align-items:center}
+  .packScene .sitem{flex:0 1 auto;width:min(24%,150px);max-width:none;align-self:center}
+  .sideBtns .btn,.handRow .btn{min-height:28px}
+  .modal{padding-top:8px;padding-bottom:8px}
+  .modal h2{font-size:19px}
+  .modal.deckPick h2{margin-bottom:0}
+}
+@media (orientation:landscape) and (max-height:380px){
+  .modal{padding-top:6px;padding-bottom:6px}.modal p{font-size:13px;line-height:1.2}
+  table.lv td,table.lv th{padding:1px 5px}.btnRow{margin-top:4px}.modal .btn{min-height:26px}
+}
+
+/* ---- phone, fourth pass: placing a square upgrade gets the whole panel ---- */
+@media (orientation:landscape) and (max-height:520px){
+  .panelBox:has(.tilePick) .shopCats{display:none}
+  .tilePick{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;gap:4px 14px;align-items:center;justify-items:center;background:none}
+  .tilePick .hint{grid-column:2;grid-row:1;align-self:end;font-size:14px;text-align:center}
+  .tilePick .boardWrap.small{grid-column:1;grid-row:1 / 3;width:min(70vh,260px);margin:0}
+  .tilePick .btn{grid-column:2;grid-row:2;align-self:start}
+}
+
+/* ---- phone, fifth pass: the narrow-screen stacking rules must not apply on a phone's side ---- */
+@media (orientation:landscape) and (max-height:520px){
+  .blinds{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+  .bcard .bchip .face{width:44px;height:44px}
+  .bcard.cur{translate:none;scale:1;outline-offset:3px;outline-width:3px}
+}

@@ -1,0 +1,33 @@
+// Phone audit: every screen at a given size. Reports what scrolls (page or inner panes) and takes screenshots.
+import { launch } from './cdp.mjs';
+const W = +(process.argv[2] || 390), H = +(process.argv[3] || 844), tag = process.argv[4] || 'm';
+const URL = 'http://localhost:8099/Projects/LunchMoney/';
+const b = await launch({ width: W, height: H, url: URL });
+const ev = x => b.eval(x);
+await ev(`localStorage.setItem('lm-settings', JSON.stringify({prologueDone:true,tips:false,sound:false,crt:false})); localStorage.removeItem('lm-run-v1');`);
+await b.goto(URL); await b.sleep(900);
+await ev(`(async()=>{ const E = await import('/Projects/LunchMoney/js/engine.js'); const st = await import('/Projects/LunchMoney/js/state.js'); const UI = await import('/Projects/LunchMoney/js/ui.js'); window.__E=E; window.__S=st.S; window.__UI=UI; })()`);
+const report = async name => {
+  await b.sleep(1100);
+  const r = await ev(`(()=>{ const de=document.documentElement; const out={ page: de.scrollHeight - innerHeight, pageX: de.scrollWidth - innerWidth, panes: [] };
+    document.querySelectorAll('*').forEach(e=>{ const cs=getComputedStyle(e); if ((cs.overflowY==='auto'||cs.overflowY==='scroll') && e.scrollHeight-e.clientHeight>4 && e.clientHeight>40) out.panes.push((e.id?'#'+e.id:'')+'.'+String(e.className).split(' ').slice(0,2).join('.')+' +'+(e.scrollHeight-e.clientHeight)); });
+    const hid=[...document.querySelectorAll('button')].filter(e=>{ const r=e.getBoundingClientRect(); return r.width>0 && (r.bottom>innerHeight+2 || r.right>innerWidth+2); }).map(e=>(e.dataset.act||e.className)).slice(0,6);
+    out.offscreen=hid; return JSON.stringify(out); })()`);
+  console.log(name.padEnd(10), r);
+  await b.shot(`shots/${tag}-${name}.png`);
+};
+await report('title');
+await ev(`__E.actions.newRun()`); await report('blinds');
+await ev(`(()=>{ const S=__S; S.jokers.push({uid:901,id:'jester',ed:null,data:{}},{uid:902,id:'center',ed:'foil',data:{}},{uid:903,id:'corner',ed:null,data:{}},{uid:904,id:'edge',ed:null,data:{}},{uid:905,id:'taxman',ed:null,data:{}}); S.items.push({uid:910,id:'chalk_row'},{uid:911,id:'hourglass'}); S.bag.push({uid:950,type:'red'},{uid:951,type:'gold'}); __E.actions.startBlind(); })()`);
+await report('play3');
+await ev(`(()=>{ const S=__S; S.N=4; S.board=Array(16).fill(null); S.phase='blind'; S.blindIdx=2; S.boss={id:'master'}; __E.actions.startBlind(); })()`);
+await report('boss4');
+await ev(`(()=>{ const S=__S; S.N=5; S.board=Array(25).fill(null); __UI.render(); })()`); await report('play5');
+await ev(`(()=>{ const S=__S; S.N=3; S.board=Array(9).fill(null); S.round.target=1; S.board[0]={t:'X',p:{uid:-5,type:'plain'}}; S.board[1]={t:'X',p:{uid:-6,type:'plain'}}; S.phase='play'; __UI.render(); __E.actions.cell('2'); })()`);
+await b.sleep(6000); await report('cashout');
+await ev(`__E.actions.cashOut()`); await ev(`__S.money=30`); await report('shop');
+await ev(`__E.actions.buyPack('0')`); await report('pack');
+await ev(`__E.actions.skipPack(); __UI.showModal('info')`); await report('notes');
+await ev(`__UI.showModal('bag')`); await report('bag');
+await ev(`__UI.showModal('book')`); await report('book');
+console.log('errors', b.errors()); b.close();

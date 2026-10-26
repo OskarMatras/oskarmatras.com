@@ -34,6 +34,8 @@ Live at https://OskarMatras.com/Projects/LunchMoney/
 
 * **Achievements (the Yard Book)**: every run starts from nothing; what carries over is access. Squint starts with 12 simple Tricks, three X pieces, chalk and three squares; twelve milestones (`js/meta.js`) each open a themed group of Tricks, X pieces, tools and squares. Progress is saved under `lm-meta`.
 
+* **Phones are played on their side**, like Balatro's own mobile version. On a short landscape screen (up to 520px tall) the whole game fits with no scrolling: a slim status column, Tricks across the top, the board with the hand beside it, and the blinds, shop and packs each in one row. An upright phone shows a "turn your phone" card (`#rotate`) and the game waits. All of it is the PHONE block at the end of `game.css`; `tests/mobaudit.mjs` and `tests/mobaudit2.mjs` screenshot every screen at a given size and report anything that scrolls.
+
 ## Stack
 
 Plain HTML, CSS and JavaScript ES modules. No framework and no build step, the

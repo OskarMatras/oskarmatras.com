@@ -1,0 +1,32 @@
+import { launch } from './cdp.mjs';
+const W = +(process.argv[2] || 844), H = +(process.argv[3] || 390), tag = process.argv[4] || 'x';
+const URL = 'http://localhost:8099/Projects/LunchMoney/';
+const b = await launch({ width: W, height: H, url: URL });
+const ev = x => b.eval(x);
+await ev(`localStorage.clear(); localStorage.setItem('lm-best', JSON.stringify({ante:5,score:9000})); localStorage.setItem('lm-settings', JSON.stringify({prologueDone:false,tips:true,sound:false,crt:false}));`);
+await b.goto(URL); await b.sleep(900);
+await ev(`(async()=>{ const E = await import('/Projects/LunchMoney/js/engine.js'); const st = await import('/Projects/LunchMoney/js/state.js'); const UI = await import('/Projects/LunchMoney/js/ui.js'); window.__E=E; window.__S=st.S; window.__UI=UI; window.__st=st; })()`);
+const probe = async name => { await b.sleep(1000);
+  const r = await ev(`(()=>{ const de=document.documentElement; const out={ page: de.scrollHeight-innerHeight, pageX: de.scrollWidth-innerWidth, panes:[] };
+    document.querySelectorAll('*').forEach(e=>{ const cs=getComputedStyle(e); if ((cs.overflowY==='auto'||cs.overflowY==='scroll') && e.scrollHeight-e.clientHeight>4 && e.clientHeight>40) out.panes.push(String(e.className).split(' ')[0]+' +'+(e.scrollHeight-e.clientHeight)); });
+    const vis=[...document.querySelectorAll('#coach:not([hidden]) .cBubble, #story:not([hidden]) .stBox, .modal')].map(e=>{ const r=e.getBoundingClientRect(); return (r.bottom>innerHeight+1||r.right>innerWidth+1||r.top<-1||r.left<-1)?String(e.className).split(' ')[0]+' off':''; }).filter(Boolean);
+    out.off=vis; return JSON.stringify(out); })()`);
+  console.log(name.padEnd(10), r); await b.shot(`shots/${tag}-${name}.png`); };
+await probe('title');
+await ev(`document.querySelector('[data-act="play"]').click()`); await probe('story1');
+for (let i = 0; i < 6; i++) { await ev(`document.getElementById('story').click()`); await b.sleep(120); await ev(`document.getElementById('story').click()`); await b.sleep(200); }
+await probe('story2');
+for (let i = 0; i < 6; i++) { await ev(`document.getElementById('story').click()`); await b.sleep(120); await ev(`document.getElementById('story').click()`); await b.sleep(200); }
+await b.sleep(1500); await probe('tut1');
+await ev(`document.querySelector('[data-cell="4"]').click()`); await b.sleep(1600); await probe('tut2');
+await ev(`__E.actions.abandon(); localStorage.setItem('lm-settings', JSON.stringify({prologueDone:true,tips:false,sound:false}));`);
+await b.goto(URL); await b.sleep(900);
+await ev(`(async()=>{ const E = await import('/Projects/LunchMoney/js/engine.js'); const st = await import('/Projects/LunchMoney/js/state.js'); const UI = await import('/Projects/LunchMoney/js/ui.js'); window.__E=E; window.__S=st.S; window.__UI=UI; })()`);
+await ev(`__E.actions.newRun()`); await probe('deck');
+await ev(`__E.actions.newRun('plain')`); await b.sleep(500);
+await ev(`(()=>{ const S=__S; S.ante=3; S.N=4; S.money=40; S.phase='shop'; S.shop=null; })()`);
+await ev(`(()=>{ const S=__S; S.ante=3; S.board=Array(16).fill(null); S.phase='play'; S.blindIdx=0; S.round={score:0,target:1,games:1,discards:0,gameNo:1,reward:3,name:'x'}; S.g={scored:[],placements:0,aiMoves:0,lines:0,pile:[]}; S.hand=[{uid:1,type:'plain'}]; S.selIdx=0; S.board[0]={t:'X',p:{uid:-1,type:'plain'}}; S.board[1]={t:'X',p:{uid:-2,type:'plain'}}; __UI.render(); __E.actions.cell('2'); })()`);
+await b.sleep(6500); await ev(`__E.actions.cashOut()`); await b.sleep(900);
+await ev(`(()=>{ const S=__S; S.mode='tile'; S.pending='hot'; S.shop.tileFromPack=true; __UI.render(); })()`); await probe('tile');
+await ev(`(()=>{ const S=__S; S.mode=null; S.pending=null; S.phase='over'; S.round={score:80,target:200,games:0,discards:0,gameNo:4,reward:3,name:'x'}; S.stats.newBest=true; S.unlocked=['first','bully']; __UI.render(); })()`); await probe('over');
+console.log('errors', b.errors()); b.close();
