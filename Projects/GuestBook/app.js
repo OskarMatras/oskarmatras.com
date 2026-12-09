@@ -21,7 +21,8 @@
   'use strict';
 
   var HOME = { name: 'Vordingborg', country: 'Denmark', lat: 55.008, lon: 11.911 };
-  var STYLE = 'https://tiles.openfreemap.org/styles/positron';
+  var STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+  var SEA = '#173f5f';
   var PHOTON = 'https://photon.komoot.io';
   var NAVY = '#0b2540', CREAM = '#faf6ee', GOLD = '#c99a4b';
   var KIND_NOTE = { area: 'Only the country or region is known, so the pin is approximate.', guess: 'This location is a guess.' };
@@ -121,20 +122,26 @@
     map.touchZoomRotate.disableRotation();
     map.on('style.load', function () {
       try { map.setProjection({ type: 'globe' }); } catch (e) {}
-      try { map.setSky({ 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] }); } catch (e) {}
+      try { map.setSky({ 'sky-color': '#0d2c4a', 'horizon-color': '#7fb0d6', 'fog-color': '#0d2c4a', 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] }); } catch (e) {}
+      tuneBasemap(); addPinImages();
       ['arc', 'trip', 'guests', 'marks'].forEach(function (id) { map.addSource(id, { type: 'geojson', data: EMPTY }); });
       map.addLayer({ id: 'trip', type: 'line', source: 'trip', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': GOLD, 'line-width': 2.2, 'line-opacity': 0.9 } });
-      map.addLayer({ id: 'arc', type: 'line', source: 'arc', layout: { 'line-cap': 'round' }, paint: { 'line-color': NAVY, 'line-width': 1.5, 'line-dasharray': [1.5, 2.2] } });
+      map.addLayer({ id: 'arc', type: 'line', source: 'arc', layout: { 'line-cap': 'round' }, paint: { 'line-color': GOLD, 'line-width': 2, 'line-dasharray': [1.5, 2] } });
       map.addLayer({ id: 'halo', type: 'circle', source: 'guests', filter: ['==', ['get', 'sel'], 1], paint: { 'circle-radius': 17, 'circle-color': GOLD, 'circle-opacity': 0.28 } });
+      // Pins are symbols, not circles, so they take part in label placement:
+      // a town name that would sit under a pin steps aside instead of being
+      // half covered, and the pin's own label carries the place name.
       map.addLayer({
-        id: 'pins', type: 'circle', source: 'guests', layout: { 'circle-sort-key': ['get', 'sel'] },
-        paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 3.6, 4, 6, 9, 8],
-          'circle-color': ['case', ['==', ['get', 'sel'], 1], GOLD, ['==', ['get', 'kind'], 'city'], NAVY, CREAM],
-          'circle-stroke-color': ['case', ['==', ['get', 'kind'], 'city'], CREAM, NAVY],
-          'circle-stroke-width': ['case', ['==', ['get', 'kind'], 'city'], 1.6, 2.4],
-          'circle-stroke-opacity': ['case', ['==', ['get', 'kind'], 'guess'], 0.55, 1]
-        }
+        id: 'pins', type: 'symbol', source: 'guests',
+        layout: {
+          'icon-image': ['case', ['==', ['get', 'sel'], 1], 'pin-sel', ['concat', 'pin-', ['get', 'kind']]],
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 1, 0.7, 4, 0.9, 9, 1.1],
+          'icon-allow-overlap': true, 'icon-ignore-placement': false, 'symbol-sort-key': ['get', 'sel'],
+          'text-field': ['step', ['zoom'], '', 4.2, ['format', ['get', 'name'], {}, '\n', {}, ['get', 'place'], { 'font-scale': 0.82 }]],
+          'text-font': ['Noto Sans Regular'], 'text-size': 12.5, 'text-max-width': 10, 'text-line-height': 1.15,
+          'text-variable-anchor': ['top', 'bottom', 'right', 'left'], 'text-radial-offset': 0.95, 'text-justify': 'auto', 'text-optional': true
+        },
+        paint: { 'text-color': NAVY, 'text-halo-color': CREAM, 'text-halo-width': 1.7 }
       });
       map.addLayer({
         id: 'marks', type: 'circle', source: 'marks',
@@ -147,7 +154,6 @@
       });
       var text = { 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0, 1], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 };
       var ink = { 'text-color': NAVY, 'text-halo-color': CREAM, 'text-halo-width': 1.5 };
-      map.addLayer({ id: 'pin-names', type: 'symbol', source: 'guests', minzoom: 4.4, layout: Object.assign({ 'text-field': ['get', 'name'] }, text), paint: ink });
       map.addLayer({ id: 'mark-names', type: 'symbol', source: 'marks', minzoom: 3, layout: Object.assign({ 'text-field': ['get', 'name'] }, text), paint: ink });
       S.mapReady = true; drawPins(); drawMarks(); drawTrip();
       if (S.view) show(S.view);
@@ -161,12 +167,36 @@
       whatIsHere(e.lngLat.lat, e.lngLat.lng);
     });
   }
+  // The stock style is a friendly pale blue. Here the sea goes deep navy so the
+  // globe sits in the page's own palette and the land's relief does the talking.
+  function tuneBasemap() {
+    try { map.setPaintProperty('background', 'background-color', '#e9e2d0'); } catch (e) {}
+    map.getStyle().layers.forEach(function (l) {
+      try {
+        if (l.type === 'fill' && /^water/.test(l.id)) map.setPaintProperty(l.id, 'fill-color', SEA);
+        if (l.type === 'line' && /^water/.test(l.id)) map.setPaintProperty(l.id, 'line-color', SEA);
+        if (l.type === 'symbol' && /water|ocean|sea|marine/.test(l.id)) { map.setPaintProperty(l.id, 'text-color', '#b9d3e6'); map.setPaintProperty(l.id, 'text-halo-color', 'rgba(15,45,70,0.6)'); }
+      } catch (e) {}
+    });
+  }
+  function addPinImages() {
+    var dot = function (fill, ring, w) {
+      var c = document.createElement('canvas'); c.width = c.height = 48; var x = c.getContext('2d');
+      x.shadowColor = 'rgba(3,12,22,0.45)'; x.shadowBlur = 5; x.shadowOffsetY = 1.5;
+      x.beginPath(); x.arc(24, 24, 13, 0, Math.PI * 2); x.fillStyle = fill; x.fill();
+      x.shadowColor = 'transparent'; x.lineWidth = w; x.strokeStyle = ring; x.stroke();
+      return { width: 48, height: 48, data: x.getImageData(0, 0, 48, 48).data };
+    };
+    var add = function (id, img) { if (!map.hasImage(id)) map.addImage(id, img, { pixelRatio: 2 }); };
+    add('pin-city', dot(NAVY, CREAM, 4.5)); add('pin-area', dot(CREAM, NAVY, 6.5));
+    add('pin-guess', dot(CREAM, 'rgba(11,37,64,0.5)', 6.5)); add('pin-sel', dot(GOLD, NAVY, 4.5));
+  }
   function setData(id, data) { if (S.mapReady && map.getSource(id)) map.getSource(id).setData(data); }
   function pt(lon, lat, props) { return { type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: props }; }
   function drawPins() {
     var selId = S.view && S.view.t === 'guest' ? S.view.id : null;
     setData('guests', { type: 'FeatureCollection', features: allPins().map(function (x) {
-      return pt(x.p.lon, x.p.lat, { id: x.g.id, kind: x.p.kind, name: x.p.label || (x.g.pub || x.g.names), sel: x.g.id === selId ? 1 : 0 });
+      return pt(x.p.lon, x.p.lat, { id: x.g.id, kind: x.p.kind, name: x.p.label || (x.g.pub || x.g.names), place: x.p.place, sel: x.g.id === selId ? 1 : 0 });
     }) });
   }
   function drawMarks() {
