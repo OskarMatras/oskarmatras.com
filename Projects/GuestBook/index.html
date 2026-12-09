@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Guest Book · Oskar Matras</title>
+<meta name="description" content="A globe with a pin for everyone who signed our guest book in Vordingborg, and a travel planner for going to see them.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://OskarMatras.com/Projects/GuestBook/">
+<meta name="theme-color" content="#071a2e">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+
+<style>
+  /* ============================================================
+     Guest Book.
+
+     The whole page is the globe. Nothing sits on top of it except
+     one search field, and whatever you asked for: a guest, a place,
+     a fare. Palette and type are the site's own (navy, cream, gold;
+     Fraunces, Inter, JetBrains Mono) so this reads as another room
+     of the same house rather than a different building.
+     ============================================================ */
+  :root{
+    --navy:#0b2540; --navy-deep:#071a2e; --teal:#14547a;
+    --cream:#faf6ee; --foam:#f4efe4; --gold:#c99a4b;
+    --ink:#16232f; --ink-soft:rgba(22,35,47,0.66); --line:rgba(11,37,64,0.13);
+    --good:#1f6b4a; --warn:#8a5a00;
+    --serif:'Fraunces',Georgia,serif;
+    --sans:'Inter',system-ui,-apple-system,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --edge:14px; --panel:404px;
+    --shadow:0 14px 40px rgba(3,12,22,0.34), 0 2px 8px rgba(3,12,22,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%; margin:0;}
+  body{
+    font-family:var(--sans); color:var(--ink); line-height:1.5;
+    -webkit-font-smoothing:antialiased; overflow:hidden;
+    /* Space behind the globe: deep navy, a few fixed stars. */
+    background:
+      radial-gradient(1px 1px at 12% 18%, rgba(250,246,238,.55) 50%, transparent 51%),
+      radial-gradient(1px 1px at 78% 9%, rgba(250,246,238,.45) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 64% 82%, rgba(250,246,238,.4) 50%, transparent 51%),
+      radial-gradient(1px 1px at 31% 71%, rgba(250,246,238,.35) 50%, transparent 51%),
+      radial-gradient(1px 1px at 91% 55%, rgba(250,246,238,.4) 50%, transparent 51%),
+      radial-gradient(1px 1px at 5% 88%, rgba(250,246,238,.3) 50%, transparent 51%),
+      radial-gradient(120% 90% at 50% 40%, #0d2c4a 0%, var(--navy-deep) 55%, #030b14 100%);
+  }
+  button,input,select{font:inherit; color:inherit;}
+  button{cursor:pointer;}
+  h2,h3{font-family:var(--serif); font-weight:600; letter-spacing:-0.01em; margin:0;}
+  a{color:inherit;}
+  :focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+  [hidden]{display:none !important;}
+
+  #map{position:fixed; inset:0;}
+  .maplibregl-canvas{outline:none;}
+  .maplibregl-ctrl-attrib{font-size:10px; background:rgba(250,246,238,.7) !important;}
+
+  /* ---------------- The one control: search ---------------- */
+  .bar{
+    position:fixed; z-index:20;
+    top:calc(var(--edge) + env(safe-area-inset-top, 0px)); left:var(--edge); right:var(--edge);
+    display:flex; align-items:center; gap:2px;
+    height:52px; padding:0 6px;
+    background:rgba(250,246,238,0.94);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(250,246,238,0.6); border-radius:26px;
+    box-shadow:var(--shadow);
+  }
+  .bar a.back, .bar button{
+    flex:none; display:grid; place-items:center; width:40px; height:40px;
+    border:0; border-radius:50%; background:none; color:var(--navy); text-decoration:none;
+    transition:background .2s ease;
+  }
+  .bar a.back:hover, .bar button:hover{background:rgba(11,37,64,0.08);}
+  .bar svg{width:19px; height:19px;}
+  .bar input{
+    flex:1; min-width:0; height:100%; border:0; background:none; outline:none;
+    font-size:1rem; padding:0 6px;
+  }
+  .bar input::placeholder{color:var(--ink-soft);}
+  .bar input::-webkit-search-cancel-button{display:none;}
+  #lock.open{color:var(--gold);}
+
+  .sugg{
+    position:fixed; z-index:19;
+    top:calc(var(--edge) + 60px + env(safe-area-inset-top, 0px)); left:var(--edge); right:var(--edge);
+    max-height:min(62vh, 520px); overflow:auto; overscroll-behavior:contain;
+    background:var(--cream); border-radius:20px; box-shadow:var(--shadow); padding:8px;
+  }
+  .sugg h4{
+    margin:8px 12px 4px; font:500 .68rem/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft);
+  }
+  .opt{
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 10px; align-items:baseline;
+    width:100%; text-align:left; border:0; background:none; padding:9px 12px; border-radius:12px;
+  }
+  .opt:hover, .opt.on{background:rgba(11,37,64,0.07);}
+  .opt b{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .opt span{grid-column:1; font-size:.84rem; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .opt i{grid-row:1 / span 2; grid-column:2; align-self:center; font:normal .72rem var(--mono); color:var(--ink-soft);}
+  .sugg .empty{margin:10px 12px; font-size:.9rem; color:var(--ink-soft);}
+
+  /* ---------------- The answer: one panel ----------------
+     A bottom sheet on a phone, a column under the search field on
+     anything wider. It only exists while there is something in it. */
+  .panel{
+    position:fixed; z-index:15; left:0; right:0; bottom:0;
+    max-height:56dvh; display:flex; flex-direction:column;
+    background:var(--cream); border-radius:22px 22px 0 0; box-shadow:var(--shadow);
+    padding-bottom:env(safe-area-inset-bottom, 0px);
+    transition:max-height .35s cubic-bezier(.2,.7,.3,1);
+  }
+  .panel.tall{max-height:calc(100dvh - 84px - env(safe-area-inset-top, 0px));}
+  .grab{flex:none; height:22px; border:0; background:none; width:100%; display:grid; place-items:center; padding:0;}
+  .grab::before{content:''; width:38px; height:4px; border-radius:2px; background:rgba(11,37,64,0.22);}
+  .x{
+    position:absolute; top:10px; right:10px; z-index:2; width:34px; height:34px; border-radius:50%;
+    border:0; background:rgba(11,37,64,0.07); color:var(--navy); font-size:1.2rem; line-height:1;
+  }
+  #pc{overflow:auto; overscroll-behavior:contain; padding:2px 20px 22px; min-height:0;}
+
+  @media (min-width:760px){
+    .bar, .sugg{right:auto; width:var(--panel);}
+    .panel{
+      left:var(--edge); right:auto; bottom:auto; width:var(--panel);
+      top:calc(var(--edge) + 62px); max-height:calc(100dvh - var(--edge) * 2 - 62px);
+      border-radius:22px;
+    }
+    .panel.tall{max-height:calc(100dvh - var(--edge) * 2 - 62px);}
+    .grab{display:none;}
+    #pc{padding-top:20px;}
+  }
+
+  .eye{margin:0 44px 6px 0; font:500 .7rem/1.3 var(--mono); letter-spacing:.09em; text-transform:uppercase; color:var(--gold);}
+  #pc h2{font-size:1.55rem; line-height:1.12; margin-right:40px; overflow-wrap:anywhere;}
+  .where{margin:7px 0 0; font-size:.92rem; color:var(--ink-soft);}
+  .trail{margin:12px 0 0; padding-left:11px; border-left:2px solid var(--gold); font-size:.92rem;}
+  .msg{margin:16px 0 0; font-family:var(--serif); font-size:1.04rem; line-height:1.58; white-space:pre-line; overflow-wrap:anywhere;}
+  .en{margin:10px 0 0; font-size:.9rem; color:var(--ink-soft);}
+  .en b{color:var(--ink); font-weight:600;}
+  #pc h3{margin:24px 0 10px; font:500 .7rem/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft);}
+  .note{margin:0; font-size:.88rem; color:var(--ink-soft);}
+
+  .locked{
+    margin-top:16px; padding:14px 16px; border:1px dashed rgba(11,37,64,0.28); border-radius:14px;
+    display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  }
+  .locked p{margin:0; font-size:.9rem; color:var(--ink-soft); flex:1 1 180px;}
+
+  .btn{
+    border:1px solid var(--line); background:#fff; border-radius:999px; padding:8px 16px;
+    font-size:.88rem; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:6px;
+    transition:background .2s ease, transform .2s ease;
+  }
+  .btn:hover{background:var(--foam);}
+  .btn.go{background:var(--navy); border-color:var(--navy); color:var(--cream);}
+  .btn.go:hover{background:var(--teal);}
+  .btn[disabled]{opacity:.55; cursor:default;}
+
+  .cts{list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:14px; background:#fff; overflow:hidden;}
+  .ct{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:1px 10px; align-items:center; padding:10px 14px;}
+  .ct + .ct{border-top:1px solid var(--line);}
+  .ct small{grid-column:1 / -1; font:500 .66rem/1.2 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft);}
+  .ct a, .ct .plain{font-weight:500; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; text-decoration-color:var(--gold); text-underline-offset:3px;}
+  .copy{border:0; background:rgba(11,37,64,0.07); border-radius:999px; padding:4px 11px; font-size:.76rem; font-weight:600;}
+  .flag{margin-left:8px; color:var(--warn); letter-spacing:.04em;}
+
+  .thumbs{display:flex; gap:10px; flex-wrap:wrap;}
+  .thumb{
+    width:104px; height:134px; padding:0; border:1px solid var(--line); border-radius:10px; overflow:hidden;
+    background:linear-gradient(110deg, var(--foam) 30%, #fff 50%, var(--foam) 70%); background-size:200% 100%;
+    animation:sheen 1.4s linear infinite;
+  }
+  .thumb.done{animation:none;}
+  .thumb img{width:100%; height:100%; object-fit:cover; display:block;}
+  @keyframes sheen{to{background-position:-200% 0;}}
+
+  /* ---------------- Flights ---------------- */
+  .route{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:8px; align-items:center;}
+  .route span{color:var(--ink-soft);}
+  .field{display:grid; gap:3px; min-width:0;}
+  .field small{font:500 .64rem/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft);}
+  .field select, .field input{
+    width:100%; min-width:0; height:40px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:0 10px; font-size:.9rem;
+  }
+  .dates{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;}
+  .ow{display:flex; align-items:center; gap:7px; margin-top:10px; font-size:.86rem; color:var(--ink-soft);}
+  .frow{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
+  .ins{margin:14px 0 0; padding:10px 14px; border-radius:12px; background:var(--foam); font-size:.88rem;}
+  .ins b{font-family:var(--serif); font-size:1.25rem; font-weight:600; margin-right:6px;}
+  .ins .lvl{font-weight:600;}
+  .ins .lvl.low{color:var(--good);} .ins .lvl.high{color:#a13a1f;}
+  .fares{list-style:none; margin:10px 0 0; padding:0; border:1px solid var(--line); border-radius:14px; background:#fff; overflow:hidden;}
+  .fare{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 12px; padding:11px 14px; align-items:center;}
+  .fare + .fare{border-top:1px solid var(--line);}
+  .fare .t{font-weight:600; font-variant-numeric:tabular-nums;}
+  .fare .d{grid-column:1; font-size:.82rem; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .fare .p{grid-row:1 / span 2; grid-column:2; font-family:var(--serif); font-weight:600; font-size:1.08rem; font-variant-numeric:tabular-nums;}
+  .fine{margin:9px 2px 0; font-size:.76rem; color:var(--ink-soft);}
+  .skel{height:52px; border-radius:12px; margin-top:10px; background:linear-gradient(110deg, var(--foam) 30%, #fff 50%, var(--foam) 70%); background-size:200% 100%; animation:sheen 1.2s linear infinite;}
+
+  .people{display:grid; gap:2px; margin:0 -12px;}
+  .actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:22px;}
+
+  /* ---------------- Trip pill and signature ---------------- */
+  .trip{
+    position:fixed; z-index:12; right:var(--edge); top:calc(var(--edge) + 62px + env(safe-area-inset-top, 0px));
+    border:0; border-radius:999px; padding:9px 16px; background:var(--gold); color:#221704;
+    font-weight:600; font-size:.86rem; box-shadow:var(--shadow);
+  }
+  @media (min-width:760px){ .trip{top:var(--edge); height:52px; padding:0 22px;} }
+  .sig{
+    position:fixed; z-index:5; left:var(--edge); bottom:calc(10px + env(safe-area-inset-bottom, 0px)); margin:0;
+    font:400 .66rem/1.4 var(--mono); letter-spacing:.06em; color:rgba(250,246,238,0.78); pointer-events:none;
+    padding:9px 14px 10px; border-radius:14px; background:rgba(7,26,46,0.78);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  }
+  .sig b{display:block; font:600 1.05rem/1.2 var(--serif); letter-spacing:0; color:var(--cream);}
+  body.has-panel .sig{display:none;}
+  @media (min-width:760px){ body.has-panel .sig{display:block; left:calc(var(--edge) * 2 + var(--panel));} }
+
+  /* ---------------- Dialogs ---------------- */
+  dialog{border:0; padding:0; color:var(--ink);}
+  dialog::backdrop{background:rgba(3,11,20,0.62); backdrop-filter:blur(3px);}
+  #unlock{width:min(420px, calc(100vw - 32px)); border-radius:22px; background:var(--cream); box-shadow:var(--shadow);}
+  #unlock form{padding:26px 24px 22px; display:grid; gap:12px;}
+  #unlock h2{font-size:1.4rem;}
+  #unlock p{margin:0; font-size:.92rem; color:var(--ink-soft);}
+  #unlock input{height:46px; border:1px solid var(--line); border-radius:12px; padding:0 14px; background:#fff; font-family:var(--mono); font-size:.9rem;}
+  #unlock .err{color:#a13a1f; min-height:1.2em;}
+  #unlock .row{display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;}
+
+  #lb{width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; background:rgba(3,11,20,0.96); color:var(--cream);}
+  .lbbar{position:absolute; inset:0 0 auto 0; z-index:2; display:flex; gap:8px; align-items:center; padding:12px 14px; background:linear-gradient(rgba(3,11,20,.9), transparent);}
+  .lbbar span{flex:1; min-width:0; font-size:.88rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .lbbar button{border:0; border-radius:999px; padding:7px 14px; background:rgba(250,246,238,0.14); color:inherit; font-weight:600; font-size:.84rem;}
+  .lbscroll{position:absolute; inset:0; overflow:auto; display:grid; place-items:center;}
+  .lbscroll img{max-width:100%; max-height:100%; display:block; cursor:zoom-in;}
+  .lbscroll.zoom{place-items:start;}
+  .lbscroll.zoom img{max-width:none; max-height:none; width:220%; cursor:zoom-out;}
+  @media (min-width:760px){ .lbscroll.zoom img{width:auto;} }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none !important; transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div id="map" role="application" aria-label="Globe with a pin for every guest"></div>
+
+<div class="bar" role="search">
+  <a class="back" href="/Projects" aria-label="Back to projects" title="Projects">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+  </a>
+  <input id="q" type="search" placeholder="A guest, or anywhere on Earth" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search guests and places" aria-controls="sugg">
+  <button type="button" id="lock" aria-label="Unlock messages and contact details" title="Unlock">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path id="shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+  </button>
+</div>
+<div id="sugg" class="sugg" hidden></div>
+
+<aside id="panel" class="panel" hidden>
+  <button type="button" class="grab" id="grab" aria-label="Make the panel taller or shorter"></button>
+  <button type="button" class="x" id="close" aria-label="Close">×</button>
+  <div id="pc" aria-live="polite"></div>
+</aside>
+
+<button type="button" id="tripbtn" class="trip" hidden></button>
+<p class="sig" id="sig"><b>The Guest Book</b><span id="sigline">Vordingborg, Denmark</span></p>
+
+<dialog id="unlock" aria-labelledby="unlock-h">
+  <form method="dialog" id="unlock-form">
+    <h2 id="unlock-h">Open the book</h2>
+    <p>Messages, contact details and the page photos are for family. Paste the key to read them on this device.</p>
+    <input id="key" type="password" autocomplete="current-password" placeholder="Key" aria-label="Key">
+    <p class="err" id="unlock-err" role="alert"></p>
+    <div class="row">
+      <button type="button" class="btn" id="unlock-forget" hidden>Lock this device</button>
+      <button type="button" class="btn" id="unlock-cancel">Cancel</button>
+      <button type="submit" class="btn go">Open</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="lb" aria-label="Guest book page">
+  <div class="lbbar"><span id="lbcap"></span><button type="button" id="lbprev">Previous</button><button type="button" id="lbnext">Next</button><button type="button" id="lbzoom">Zoom</button><button type="button" id="lbclose">Close</button></div>
+  <div class="lbscroll" id="lbscroll"><img id="lbimg" alt=""></div>
+</dialog>
+
+<noscript><p style="position:fixed;inset:auto 16px 16px;color:#faf6ee">The guest book needs JavaScript to draw the globe.</p></noscript>
+
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

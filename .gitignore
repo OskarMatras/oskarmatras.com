@@ -1,2 +1,4 @@
 __t.html
 Projects/BalatroXTicTacToe/tests/shots/
+# The guest book source (addresses, phone numbers, page photos) never goes in this public repo.
+guestbook-private/

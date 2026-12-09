@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 480" width="1120" height="480">
+<defs><radialGradient id="s" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#0d2c4a"/><stop offset=".6" stop-color="#071a2e"/><stop offset="1" stop-color="#030b14"/></radialGradient>
+<radialGradient id="g" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fdfaf3"/><stop offset=".7" stop-color="#ece6d8"/><stop offset="1" stop-color="#cfc8b6"/></radialGradient>
+<clipPath id="c"><circle cx="560" cy="330" r="300"/></clipPath></defs>
+<rect width="1120" height="480" fill="url(#s)"/>
+<g fill="#faf6ee" opacity=".55"><circle cx="90" cy="70" r="1.2"/><circle cx="210" cy="300" r="1"/><circle cx="960" cy="90" r="1.4"/><circle cx="1040" cy="330" r="1"/><circle cx="130" cy="420" r="1.2"/><circle cx="860" cy="40" r="1"/><circle cx="300" cy="110" r="1"/></g>
+<circle cx="560" cy="330" r="308" fill="#14547a" opacity=".25"/><circle cx="560" cy="330" r="300" fill="url(#g)"/>
+<g clip-path="url(#c)" fill="none" stroke="#0b2540" stroke-opacity=".13" stroke-width="1.2">
+<ellipse cx="560" cy="330" rx="300" ry="90"/><ellipse cx="560" cy="330" rx="300" ry="190"/><ellipse cx="560" cy="330" rx="300" ry="270"/>
+<ellipse cx="560" cy="330" rx="80" ry="300"/><ellipse cx="560" cy="330" rx="170" ry="300"/><ellipse cx="560" cy="330" rx="250" ry="300"/><line x1="560" y1="30" x2="560" y2="630"/></g>
+<g fill="none" stroke="#0b2540" stroke-width="1.6" stroke-dasharray="3 5" stroke-linecap="round"><path d="M560 150Q470 170 430 250"/><path d="M560 150Q600 230 590 300"/><path d="M560 150Q700 150 770 240"/><path d="M560 150Q420 110 330 220"/><path d="M560 150Q650 240 660 340"/></g>
+<g fill="#0b2540" stroke="#faf6ee" stroke-width="2.5"><circle cx="430" cy="250" r="7"/><circle cx="590" cy="300" r="7"/><circle cx="770" cy="240" r="7"/><circle cx="330" cy="220" r="7"/><circle cx="660" cy="340" r="7"/><circle cx="505" cy="330" r="7"/><circle cx="540" cy="270" r="7"/><circle cx="610" cy="380" r="7"/></g>
+<g fill="#faf6ee" stroke="#0b2540" stroke-width="3.5"><circle cx="470" cy="300" r="6.5"/><circle cx="700" cy="300" r="6.5"/></g>
+<circle cx="560" cy="150" r="20" fill="#c99a4b" opacity=".3"/><circle cx="560" cy="150" r="9" fill="#c99a4b" stroke="#0b2540" stroke-width="3"/>
+<text x="56" y="92" font-family="Fraunces, Georgia, serif" font-size="46" font-weight="600" fill="#faf6ee">The Guest Book</text>
+<text x="58" y="124" font-family="JetBrains Mono, Menlo, monospace" font-size="14" letter-spacing="2" fill="#c99a4b">VORDINGBORG &#183; SINCE 2021</text>
+</svg>
